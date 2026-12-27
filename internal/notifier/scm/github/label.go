@@ -11,6 +11,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier/scm"
 )
@@ -114,7 +115,7 @@ func (h *LabelHandler) ensureLabelExists(ctx context.Context, owner, repo string
 	if err == nil {
 		// Label exists - update color if different
 		if existingLabel.GetColor() != label.Color {
-			if _, _, err := h.client.GH().Issues.EditLabel(ctx, owner, repo, label.Name, &gh.Label{Color: gh.Ptr(label.Color)}); err != nil {
+			if _, _, err := h.client.GH().Issues.EditLabel(httpx.WithRepeatable(ctx), owner, repo, label.Name, &gh.Label{Color: gh.Ptr(label.Color)}); err != nil {
 				return fmt.Errorf("update label color: %w", err)
 			}
 		}
@@ -188,6 +189,7 @@ func (h *LabelHandler) applyLabelSet(ctx context.Context, e domain.Event, issueN
 	for i, label := range add {
 		labelNames[i] = label.Name
 	}
-	_, _, err = h.client.GH().Issues.AddLabelsToIssue(ctx, e.Repo.Owner, e.Repo.Name, issueNumber, labelNames)
+	// Repeatable: adding a label that is already there changes nothing.
+	_, _, err = h.client.GH().Issues.AddLabelsToIssue(httpx.WithRepeatable(ctx), e.Repo.Owner, e.Repo.Name, issueNumber, labelNames)
 	return err
 }

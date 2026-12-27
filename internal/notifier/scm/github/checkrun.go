@@ -12,6 +12,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier/scm"
 )
@@ -126,7 +127,9 @@ func (h *CheckRunHandler) Handle(ctx context.Context, e domain.Event) error {
 		}
 	}
 
-	_, _, err := h.client.GH().Checks.CreateCheckRun(ctx, e.Repo.Owner, e.Repo.Name, opts)
+	// Repeatable: GitHub shows the latest check run of a name, so a second copy
+	// of this one replaces the first.
+	_, _, err := h.client.GH().Checks.CreateCheckRun(httpx.WithRepeatable(ctx), e.Repo.Owner, e.Repo.Name, opts)
 	return err
 }
 

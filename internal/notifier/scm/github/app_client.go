@@ -13,6 +13,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	gh "github.com/google/go-github/v68/github"
 	"go.uber.org/zap"
+
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 )
 
 const defaultPrivateKeyPath = "/etc/github-app/private-key.pem"
@@ -35,13 +37,18 @@ type AppClient struct {
 
 // NewAppClient creates a new GitHub App token manager and performs an initial token refresh.
 // privateKeyFile is the path to the RSA private key PEM file; empty string uses the default path.
-// httpClient, when non-nil, is used for GitHub API calls during token refresh; nil uses http.DefaultClient.
+// httpClient, when non-nil, is used for GitHub API calls during token refresh; nil uses the default
+// transport with retries.
 func NewAppClient(appID, installationID int64, baseURL string, insecureSkipVerify bool, log *zap.Logger, privateKeyFile string, httpClient *http.Client) (*AppClient, error) {
 	if baseURL == "" {
 		baseURL = GitHubBaseURL
 	}
 	if log == nil {
 		log = zap.NewNop()
+	}
+
+	if httpClient == nil {
+		httpClient = &http.Client{Transport: &httpx.RetryTransport{Base: http.DefaultTransport, Log: log}}
 	}
 
 	appClient := &AppClient{
@@ -82,8 +89,8 @@ func (a *AppClient) refreshToken(ctx context.Context) error {
 	}
 
 	// Create a temporary client authenticated with the JWT to call the Apps API.
-	// Use the configured HTTP client (or nil for http.DefaultClient) so the
-	// caller's transport/TLS settings are honored.
+	// Use the configured HTTP client so the caller's transport/TLS settings are
+	// honored.
 	jwtClient := gh.NewClient(a.httpClient).WithAuthToken(jwtToken)
 	if a.baseURL != "" && a.baseURL != GitHubBaseURL {
 		jwtClient, err = jwtClient.WithEnterpriseURLs(a.baseURL, a.baseURL+"/api/graphql")
@@ -93,7 +100,8 @@ func (a *AppClient) refreshToken(ctx context.Context) error {
 	}
 
 	// Exchange JWT for installation token using the SDK
-	token, _, err := jwtClient.Apps.CreateInstallationToken(ctx, a.installationID, nil)
+	// Repeatable: an extra token is harmless and expires on its own.
+	token, _, err := jwtClient.Apps.CreateInstallationToken(httpx.WithRepeatable(ctx), a.installationID, nil)
 	if err != nil {
 		return fmt.Errorf("get installation token: %w", err)
 	}

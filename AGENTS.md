@@ -237,6 +237,7 @@ Exposed by `internal/http/server.go`:
 - Honors `Retry-After` header
 - Default: 4 attempts, 250ms initial, 30s max backoff
 - Retries on: 408, 429, 5xx
+- SDK clients that cannot use `DoWithRetryPolicy` get the same policy from `httpx.RetryTransport` (GitHub). It repeats a POST after an ambiguous failure (dropped connection, 5xx) only if the handler marked the call with `httpx.WithRepeatable(ctx)`; leave comments and other creates that would show up twice unmarked
 - Shared connection pool: 100 max idle conns per host
 - Debug transport redacts sensitive headers (Authorization, X-API-Key, etc.)
 

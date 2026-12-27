@@ -11,7 +11,7 @@ import (
 )
 
 // BaseClient holds shared HTTP configuration for SCM providers that use DoJSON.
-// GitHub is excluded — it uses the go-github SDK directly.
+// GitHub is excluded — it uses the go-github SDK, with httpx.RetryTransport for retries.
 type BaseClient struct {
 	HTTP    *http.Client
 	AuthFn  AuthFunc

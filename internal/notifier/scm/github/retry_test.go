@@ -37,7 +37,6 @@ func TestHandlers_DroppedConnection(t *testing.T) {
 		CommitSHA: "abc123",
 		RunName:   "run-1",
 		RunID:     "uid-1",
-		Context:   "tekton/build",
 		State:     domain.StateSuccess,
 		PRNumber:  &prNumber,
 	}

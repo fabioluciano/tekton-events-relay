@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier/scm"
 )
 
@@ -28,7 +29,7 @@ func postIssueComment(ctx context.Context, client HTTPDoer, tmpl *template.Templ
 			return err
 		}
 		if id, found := findMarkedComment(ctx, client, e.Repo.Owner, e.Repo.Name, number, marker, log); found {
-			_, _, err = client.GH().Issues.EditComment(ctx, e.Repo.Owner, e.Repo.Name, id, &gh.IssueComment{Body: gh.Ptr(body)})
+			_, _, err = client.GH().Issues.EditComment(httpx.WithRepeatable(ctx), e.Repo.Owner, e.Repo.Name, id, &gh.IssueComment{Body: gh.Ptr(body)})
 			return err
 		}
 		_, _, err = client.GH().Issues.CreateComment(ctx, e.Repo.Owner, e.Repo.Name, number, &gh.IssueComment{Body: gh.Ptr(body)})

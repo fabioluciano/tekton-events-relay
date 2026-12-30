@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier/scm"
 )
@@ -109,7 +110,7 @@ func (h *DiscussionCommentHandler) resolveDiscussionNodeID(ctx context.Context, 
 		"number": number,
 	}
 
-	data, err := h.client.DoGraphQL(ctx, query, variables)
+	data, err := h.client.DoGraphQL(httpx.WithRepeatable(ctx), query, variables)
 	if err != nil {
 		return "", err
 	}

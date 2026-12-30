@@ -7,6 +7,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier/scm"
 )
@@ -84,7 +85,9 @@ func (r *StatusReporter) Handle(ctx context.Context, e domain.Event) error {
 		status.TargetURL = gh.Ptr(e.TargetURL)
 	}
 
-	_, _, err := r.client.GH().Repositories.CreateStatus(ctx, e.Repo.Owner, e.Repo.Name, e.CommitSHA, status)
+	// Repeatable: GitHub shows the latest status of a context, so posting the
+	// same one twice changes nothing.
+	_, _, err := r.client.GH().Repositories.CreateStatus(httpx.WithRepeatable(ctx), e.Repo.Owner, e.Repo.Name, e.CommitSHA, status)
 	return err
 }
 

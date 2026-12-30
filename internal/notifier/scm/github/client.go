@@ -32,7 +32,9 @@ type Client struct {
 	log     *zap.Logger
 }
 
-// buildTransport creates an http.RoundTripper with appropriate TLS and optional debug settings.
+// buildTransport creates an http.RoundTripper with appropriate TLS, retries and
+// optional debug settings. The debug layer sits below the retries, so it logs
+// every attempt.
 func buildTransport(insecureSkipVerify bool, debug bool, log *zap.Logger) http.RoundTripper {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.MaxIdleConnsPerHost = httpx.SharedMaxIdleConnsPerHost
@@ -42,7 +44,7 @@ func buildTransport(insecureSkipVerify bool, debug bool, log *zap.Logger) http.R
 	if debug {
 		rt = &debugRoundTripper{inner: transport, log: log}
 	}
-	return rt
+	return &httpx.RetryTransport{Base: rt, Log: log}
 }
 
 // NewClientWithRefresher creates a GitHub API client that fetches a fresh token

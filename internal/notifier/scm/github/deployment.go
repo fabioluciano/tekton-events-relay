@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/fabioluciano/tekton-events-relay/internal/domain"
+	"github.com/fabioluciano/tekton-events-relay/internal/httpx"
 	"github.com/fabioluciano/tekton-events-relay/internal/notifier"
 )
 
@@ -132,7 +133,8 @@ func (h *DeploymentStatusHandler) createDeploymentStatus(ctx context.Context, ow
 		req.LogURL = gh.Ptr(e.TargetURL)
 		req.EnvironmentURL = gh.Ptr(e.TargetURL)
 	}
-	_, _, err := h.client.GH().Repositories.CreateDeploymentStatus(ctx, owner, repo, deploymentID, req)
+	// Repeatable: the latest status of a deployment wins.
+	_, _, err := h.client.GH().Repositories.CreateDeploymentStatus(httpx.WithRepeatable(ctx), owner, repo, deploymentID, req)
 	return err
 }
 
